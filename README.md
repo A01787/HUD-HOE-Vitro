@@ -1,46 +1,52 @@
 # HUD holográfico para Vitro
 
-El proyecto simula una pantalla de visualización frontal (HUD) a 550 nm. La primera simulación calcula la huella de la unidad de proyección (PGU) sobre el elemento óptico holográfico (HOE). La segunda propaga los rayos difractados por el modelo de ojo para obtener la imagen del patrón «180» en la retina.
+El proyecto simula un HUD a 550 nm con un elemento óptico holográfico (HOE). El montaje calcula la huella del proyector (PGU) sobre el HOE y la formación del patrón «180» en la retina del modelo de ojo.
 
-## Alcance del repositorio
+## Abrir y recalcular el modelo en Speos
 
-Los archivos disponibles permiten revisar el diseño en Zemax, consultar los resultados de ambas simulaciones y verificar las fuentes de rayos utilizadas. **La reproducción completa requiere acceso autorizado a la geometría de Vitro.** El equipo carece de autorización para distribuir el archivo STEP del parabrisas y el modelo de Speos que incorpora esa geometría. Por este motivo, ambos archivos quedan fuera del repositorio.
+1. Descargar el repositorio completo y extraerlo en una carpeta local.
+2. Dentro de `Speos/`, abrir `HUD_HOE_PGU_calibrado.scdocx.zip.001` con 7-Zip y elegir **Extraer aquí**. Ambas partes del archivo deben estar en esa carpeta. El modelo extraído queda junto a `SPEOS input files/` y `SPEOS output files/`.
+3. Abrir el modelo en Ansys Speos 2026 R1 y seleccionar **Compute** en las simulaciones indicadas más abajo. El STEP separado solo se necesita para la recalibración por código.
 
-## Archivos disponibles
+Para la recalibración, extraer el ZIP del parabrisas dentro de `Reproduccion/Versiones_anteriores/`. Para reconstruir el montaje a partir del modelo base, extraer también el archivo dividido de `Reproduccion/Modelo/Speos/` desde su primera parte con 7-Zip. Los programas y datos que caben en el límite de subida se incluyen directamente en sus respectivas carpetas.
+
+## Archivos de la entrega
 
 | Ruta | Contenido |
 | --- | --- |
-| `Zemax/` | Diseño final `HUD_PGU_550nm.zmx` y archivo asociado `HUD_PGU_550nm.ZDA`. La revisión del diseño requiere Zemax OpticStudio con licencia y el catálogo SCHOTT. |
-| `Speos/SPEOS input files/` | Fuentes de rayos. La simulación de la huella utiliza `PGU_plano_550.ray` y la simulación retiniana utiliza `HOE_plano_550.ray`. |
-| `Speos/SPEOS output files/HUD_HOE_PGU_calibrado/` | Informes HTML, mapas de sensor XMP y archivos de trayectorias LPF de ambas simulaciones. |
-| `Resultados/Vista_retina_Speos.png` | Imagen retiniana obtenida en Speos. |
-| `Reproduccion/Modelo/` | Scripts de calibración, fuente de referencia, prescripción Zemax de entrada y resultados de referencia. La prescripción utilizada por el script se encuentra en `Diseno_PGU_550nm/` y difiere del diseño final de `Zemax/`. |
+| `Speos/HUD_HOE_PGU_calibrado.scdocx` | Modelo final con las dos simulaciones directas y geometría de Vitro incrustada. |
+| `Speos/SPEOS input files/` | Fuentes de rayos. Las corridas finales usan `PGU_plano_550.ray` y `HOE_plano_550.ray`. Se conservan las demás fuentes del paquete final para mantener sus referencias. |
+| `Speos/SPEOS output files/HUD_HOE_PGU_calibrado/` | Dos mapas de sensor XMP, sus trayectorias LPF y sus informes HTML. |
+| `Zemax/` | Diseño óptico final `HUD_PGU_550nm.zmx` y su archivo de respaldo `HUD_PGU_550nm.ZDA`. |
+| `Resultados/Vista_retina_Speos.png` | Vista del patrón retiniano de la corrida guardada. |
+| `Reproduccion/Modelo/` | Scripts, datos y resultados de referencia de la calibración. Su ZMX de entrada tiene el mismo nombre que el diseño final y distinto contenido. Se conserva cada uno en su ruta. |
 
-## Consulta y verificación con los archivos disponibles
+## Software y licencias
 
-La [imagen retiniana](Resultados/Vista_retina_Speos.png) muestra el patrón obtenido. Tras descargar el repositorio, los dos informes HTML pueden abrirse en un navegador. Cada informe enlaza a la fuente de rayos y al mapa de su sensor mediante rutas relativas. Los mapas XMP y las trayectorias LPF se consultan en Speos.
+- Windows con Ansys Speos 2026 R1 sobre SpaceClaim y licencia habilitada para recalcular. Los informes guardados indican el kernel `2026.1.0.37510`. Los XMP se abren en el visor de resultados de Speos y los LPF en las herramientas de trayectorias de Speos.
+- Zemax OpticStudio con licencia y catálogo SCHOTT disponible para revisar la prescripción ZMX. Abre el ZMX desde `Zemax/` o restaura el ZDA con la función de restauración de archivos de OpticStudio.
+- Python 3.12 con NumPy, SciPy y Matplotlib para la calibración por código. `requirements.txt` registra las versiones verificadas. Un navegador y un visor de imágenes permiten consultar el HTML y PNG guardados.
 
-El siguiente ejemplo de PowerShell comprueba que las dos fuentes de rayos coinciden con las registradas en la calibración. Se ejecuta desde la raíz del repositorio y solo utiliza archivos incluidos en la entrega.
+## Ejemplo en Speos
 
-```powershell
-$referencia = Get-Content -Raw 'Reproduccion/Modelo/PGU_calibrado/calibracion.json' | ConvertFrom-Json
-(Get-FileHash 'Speos/SPEOS input files/PGU_plano_550.ray' -Algorithm SHA256).Hash -eq $referencia.fuente_pgu
-(Get-FileHash 'Speos/SPEOS input files/HOE_plano_550.ray' -Algorithm SHA256).Hash -eq $referencia.salida_hoe
-```
+1. Trabaja en una copia de `Speos/`. Conserva el modelo, `SPEOS input files/` y `SPEOS output files/` en su disposición actual.
+2. Abre `HUD_HOE_PGU_calibrado.scdocx` en Speos. En el árbol de simulación, ejecuta **Compute** en `PGU_calibrado_a_HOE` y abre `Huella_incidente_calibrada`.
+3. Ejecuta **Compute** en `HOE_calibrado_a_retina` y abre `Imagen_retiniana_180`. Compara el patrón con `Resultados/Vista_retina_Speos.png`.
+4. Para consultar la corrida guardada, abre los HTML de `Speos/SPEOS output files/HUD_HOE_PGU_calibrado/`. Cada informe enlaza a su XMP y a su fuente de rayos. La segunda simulación lee la fuente de rayos ya difractados `HOE_plano_550.ray`.
 
-El resultado esperado es `True` en ambas líneas. Esta comprobación verifica la identidad de los archivos usados como entrada. Los conteos guardados corresponden a 16 800 rayos en la pupila central de 4 mm y en la retina. De ellos, 3 600 forman el dígito «1», 6 800 el «8» y 6 400 el «0». El radio máximo de impacto en la pupila es de 1,10 mm para un plano virtual objetivo a 2 m.
+## Ejemplo de calibración por código
 
-## Reproducción completa con acceso autorizado
-
-**Calibración en Python.** El cálculo requiere Python 3.12, las dependencias de `requirements.txt` y el STEP original en `Reproduccion/Versiones_anteriores/CADsocio formador optica IFI.stp`. El script lee también la prescripción Zemax de entrada y la fuente `PGU_180_precalculado.ray`. Con estos archivos en sus rutas, la calibración se ejecuta desde la raíz de una copia de trabajo.
+El ejemplo utiliza el STEP extraído en `Reproduccion/Versiones_anteriores/`. El script lee ese archivo, el ZMX de `Reproduccion/Modelo/Diseno_PGU_550nm/` y `PGU_180_precalculado.ray` de `Reproduccion/Modelo/Speos/SPEOS input files/`. Desde la raíz del proyecto ejecuta:
 
 ```powershell
 py -m pip install -r requirements.txt
 py Reproduccion/Modelo/PGU_calibrado/Calibrar_PGU.py
 ```
 
-El script genera las dos fuentes calibradas y actualiza `calibracion.json` y `Retina_180.png` junto al script. En la verificación con el STEP original se reprodujeron los conteos por dígito. La fuente PGU regenerada coincidió byte a byte con la guardada. La fuente HOE regenerada presentó un SHA-256 distinto. Las fuentes de la corrida de referencia se conservan en `Speos/SPEOS input files/`.
+La ejecución escribe `PGU_plano_550.ray`, `HOE_plano_550.ray`, `calibracion.json` y `Retina_180.png` junto al script. El JSON y el PNG incluidos son referencias y se sobrescriben en la copia de ejecución. El ejemplo geométrico de referencia registra 16 800 rayos en la pupila central de 4 mm y en la retina, con 3 600 para el 1, 6 800 para el 8 y 6 400 para el 0. El radio máximo de impacto en pupila es de aproximadamente 1,10 mm y el plano virtual objetivo está a 2 m.
 
-**Simulaciones en Speos.** El montaje requiere Windows, Ansys Speos 2026 R1 sobre SpaceClaim con licencia y el archivo restringido `Speos/HUD_HOE_PGU_calibrado.scdocx`, junto a las carpetas de entradas y salidas. En el árbol del modelo, la opción **Compute** de `PGU_calibrado_a_HOE` calcula `Huella_incidente_calibrada`. La misma opción en `HOE_calibrado_a_retina` calcula `Imagen_retiniana_180`. El script `Calcular_PGU_calibrado.py` documenta la construcción del montaje a partir del modelo base restringido `HUD_HOE_sobre_vidrio.scdocx`.
+En la comprobación con Python se reprodujeron los conteos. La fuente PGU regenerada coincidió byte a byte con la guardada. La fuente HOE regenerada tuvo un SHA-256 distinto. Usa las fuentes originales de `Speos/SPEOS input files/` para repetir la corrida con exactamente las mismas entradas.
 
-La simulación evalúa la formación geométrica del patrón para una pupila central. El estudio del rango de posiciones del ojo (eyebox), la eficiencia de difracción y la validación experimental del brillo quedan fuera del alcance de estos resultados.
+`Calcular_PGU_calibrado.py` conserva el flujo de construcción en el editor de scripts de SpaceClaim/Speos con la API V261. Parte del modelo anterior `HUD_HOE_sobre_vidrio.scdocx`, incluido comprimido en `Reproduccion/Modelo/Speos/`. Espera la carpeta `PGU_calibrado/` al mismo nivel que la carpeta `Speos/` del modelo base. Coloca ahí el JSON de referencia y copia las dos fuentes originales de `Speos/SPEOS input files/` de esta entrega, cuyos SHA-256 coinciden con el JSON de referencia. El script crea el modelo final junto al base si el archivo de destino está libre. El modelo final proporcionado permite ejecutar las corridas sin reconstruir el montaje.
+
+La prueba geométrica cubre la pupila central. La caracterización del eyebox, la eficiencia de difracción y la validación experimental del brillo quedan fuera de estos resultados.
